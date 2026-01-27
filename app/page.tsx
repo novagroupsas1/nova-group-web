@@ -1,72 +1,27 @@
 import { wpQuery } from "@/lib/wp";
 
-const HOME_QUERY = /* GraphQL */ `
-  query HomePage {
-    pageBy(uri: "/") {
-      title
-      homeContenidoPrincipal {
-        heroTitle
-        heroSubtitle
-        heroCtaText
-        heroCtaUrl
-        servicesTitle
-        servicesDescription
-        ctaTitle
-        ctaText
-      }
-    }
-  }
-`;
-
-type HomeData = {
-  pageBy: {
-    title: string;
-    homeContenidoPrincipal: {
-      heroTitle: string | null;
-      heroSubtitle: string | null;
-      heroCtaText: string | null;
-      heroCtaUrl: string | null;
-      servicesTitle: string | null;
-      servicesDescription: string | null;
-      ctaTitle: string | null;
-      ctaText: string | null;
-    };
-  } | null;
-};
+const HOME_QUERY = `...la query de arriba...`;
 
 export default async function HomePage() {
-  const data = await wpQuery<HomeData>(HOME_QUERY);
+  const data = await wpQuery<any>(HOME_QUERY, { uri: "/" });
 
-  const page = data.pageBy;
-  const c = page?.homeContenidoPrincipal;
+  const home = data?.pageBy?.homeContenidoPrincipal;
 
-  if (!page || !c) {
-    return (
-      <main style={{ padding: 40 }}>
-        <h1>Home no encontrada en WordPress</h1>
-        <p>Revisa que exista la página con uri "/" y que ACF esté asignado.</p>
-      </main>
-    );
-  }
+  // IMPORTANTÍSIMO: proteger nulls para que no reviente el build
+  const heroCtaUri = home?.heroCtaUrl?.edges?.[0]?.node?.uri ?? "/contactos/";
+  const ctaButtonUri = home?.ctaButtonUrl?.edges?.[0]?.node?.uri ?? "/contactos/";
 
   return (
-    <main style={{ padding: 40 }}>
-      <h1>{c.heroTitle}</h1>
-      <p>{c.heroSubtitle}</p>
+    <>
+      <h1>{home?.heroTitle}</h1>
+      <p>{home?.heroSubtitle}</p>
+      <a href={heroCtaUri}>{home?.heroCtaText}</a>
 
-      {c.heroCtaUrl && c.heroCtaText && (
-        <a href={c.heroCtaUrl}>{c.heroCtaText}</a>
-      )}
-
-      <hr />
-
-      <h2>{c.servicesTitle}</h2>
-      <p>{c.servicesDescription}</p>
-
-      <hr />
-
-      <h2>{c.ctaTitle}</h2>
-      <p>{c.ctaText}</p>
-    </main>
+      <section>
+        <h2>{home?.tituloCta}</h2>
+        <p>{home?.ctaText}</p>
+        <a href={ctaButtonUri}>{home?.ctaButtonText}</a>
+      </section>
+    </>
   );
 }
